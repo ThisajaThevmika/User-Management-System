@@ -1,30 +1,45 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
-import './App.css';
+import DashboardLayout from './pages/DashboardLayout';
+import DashboardHome from './pages/DashboardHome';
+import UserList from './pages/Dashboard';
 
 function App() {
-  return (
-      <Router>
-        <nav className="navbar">
-          <h2>System Portal</h2>
-          <div>
-            <Link to="/">Login</Link>
-            <Link to="/register">Register</Link>
-            <Link to="/dashboard">Dashboard</Link>
-          </div>
-        </nav>
-        <div className="container">
-          <Routes>
-            <Route path="/" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-          </Routes>
-        </div>
-      </Router>
-  );
+    // Style wrapper to center the Login and Register cards perfectly on the gradient background
+    const authScreenStyles = {
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        minHeight: '100vh',
+        width: '100vw'
+    };
+
+    return (
+        <Router>
+            <Routes>
+                {/* Public Authentication Routes centered neatly */}
+                <Route
+                    path="/login"
+                    element={<div style={authScreenStyles}><Login /></div>}
+                />
+                <Route
+                    path="/register"
+                    element={<div style={authScreenStyles}><Register /></div>}
+                />
+
+                {/* Protected Multi-Page Dashboard Workspace Layout */}
+                <Route path="/dashboard" element={<DashboardLayout />}>
+                    <Route index element={<DashboardHome />} />
+                    <Route path="users" element={<UserList />} />
+                </Route>
+
+                {/* Fallback routing mechanism */}
+                <Route path="*" element={<Navigate to="/login" replace />} />
+            </Routes>
+        </Router>
+    );
 }
 
 export default App;

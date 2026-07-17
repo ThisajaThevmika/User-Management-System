@@ -1,7 +1,9 @@
 package com.example.usermanagement.controller;
 
+import com.example.usermanagement.dto.LoginResponse;
 import com.example.usermanagement.dto.RegisterRequest;
 import com.example.usermanagement.model.User;
+import com.example.usermanagement.service.TokenService;
 import com.example.usermanagement.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,11 +13,15 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "http://localhost:3000")
+// Updated to explicitly accept all incoming custom headers (including Bearer JWT tokens)
+@CrossOrigin(origins = "http://localhost:3000", allowedHeaders = "*", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS})
 public class UserController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private TokenService tokenService;
 
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterRequest request) {
@@ -24,11 +30,21 @@ public class UserController {
 
     @PostMapping("/login")
     public ResponseEntity<?> loginUser(@RequestBody User loginRequest) {
-        return ResponseEntity.ok(userService.loginUser(loginRequest.getEmail(), loginRequest.getPassword()));
+        // Authenticate the credentials using existing userService
+        User user = userService.loginUser(loginRequest.getEmail(), loginRequest.getPassword());
+
+        // Generate the JWT security token
+        String token = tokenService.generateToken(user.getEmail());
+
+        // Return both the token and email wrapped in the LoginResponse DTO
+        return ResponseEntity.ok(new LoginResponse(token, user.getEmail()));
     }
 
     @GetMapping("/users")
-    public List<User> getAllUsers() {
+    public List<User> getAllUsers(@RequestParam(required = false) String search) {
+        if (search != null && !search.trim().isEmpty()) {
+            return userService.searchUsers(search);
+        }
         return userService.getAllUsers();
     }
 
